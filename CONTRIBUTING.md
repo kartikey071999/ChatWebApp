@@ -6,6 +6,7 @@ Thank you for your interest in contributing to ChatWebApp! This document provide
 
 - [Getting Started](#getting-started)
 - [Development Setup](#development-setup)
+- [Project Structure](#project-structure)
 - [Code Standards](#code-standards)
 - [Making Changes](#making-changes)
 - [Testing](#testing)
@@ -17,29 +18,37 @@ Thank you for your interest in contributing to ChatWebApp! This document provide
 1. **Fork the repository** on GitHub
 2. **Clone your fork** locally:
    ```bash
-   git clone https://github.com/YOUR-USERNAME/ChatWebApp.git
-   cd ChatWebApp
+   git clone https://github.com/YOUR-USERNAME/ChatWebApp-Private.git
+   cd ChatWebApp-Private
    ```
 3. **Add upstream remote**:
    ```bash
-   git remote add upstream https://github.com/kartikey071999/ChatWebApp.git
+   git remote add upstream https://github.com/KartikeyVisvGupt/ChatWebApp-Private.git
    ```
 
 ## 💻 Development Setup
 
 ### Backend Setup
 ```bash
+# Create and activate virtual environment
+cd backend
+python -m venv .venv
+
 # Activate virtual environment
-backend\.venv\Scripts\Activate.ps1  # Windows
-# source backend/.venv/bin/activate  # Linux/Mac
+# Windows PowerShell:
+.venv\Scripts\Activate.ps1
+# Windows CMD:
+.venv\Scripts\activate.bat
+# Linux/Mac:
+source .venv/bin/activate
 
 # Install dependencies
-cd backend
 pip install -r requirements.txt
+pip install -r requirements-dev.txt  # For linting tools
 
 # Initialize database
 cd ..
-python -c "from backend.database import init_db; init_db()"
+python -c "from backend.db import init_db; init_db()"
 
 # Run backend
 python backend/main.py
@@ -54,7 +63,39 @@ npm run dev
 
 ### Verify Setup
 - Backend: http://127.0.0.1:8000/docs
-- Frontend: http://localhost:8080
+- Frontend: http://localhost:5173
+
+## 📁 Project Structure
+
+### Backend
+```
+backend/
+├── api/v1/          # REST API endpoints
+│   ├── users.py     # User management
+│   ├── channels.py  # Channel management
+│   ├── messages.py  # Message endpoints
+│   └── ws.py        # WebSocket handler
+├── models/          # SQLAlchemy database models
+├── schemas/         # Pydantic validation schemas
+├── db/              # Database configuration
+├── utils/           # Utility functions
+├── tests/           # Test files
+└── main.py          # Application entry point
+```
+
+### Frontend
+```
+frontend/src/
+├── components/      # React components
+│   ├── ui/         # shadcn/ui components
+│   ├── features/   # Feature-specific components
+│   └── layout/     # Layout components
+├── pages/           # Page components
+├── services/        # API and WebSocket services
+├── hooks/           # Custom React hooks
+├── contexts/        # React contexts
+└── types/           # TypeScript type definitions
+```
 
 ## 📝 Code Standards
 
@@ -167,11 +208,34 @@ refactor(api): simplify channel creation logic
 
 ## 🧪 Testing
 
-### Run Backend Tests
+### Run Linting & Tests
 
+**Backend:**
 ```bash
 cd backend
-python test_integration.py
+
+# Linting
+flake8 .
+black --check .
+isort --check-only .
+
+# Auto-format
+black .
+isort .
+
+# Tests
+python tests/smoke_test.py
+```
+
+**Frontend:**
+```bash
+cd frontend
+
+# Linting
+npm run lint
+
+# Build test
+npm run build
 ```
 
 ### Manual Testing Checklist
@@ -181,17 +245,18 @@ Before submitting a PR, verify:
 - [ ] Frontend starts without errors
 - [ ] User registration works
 - [ ] Login works
-- [ ] Channel creation works
+- [ ] Channel creation works (admin only)
 - [ ] Real-time messaging works
 - [ ] WebSocket stays connected (no rapid reconnects)
 - [ ] Multiple users can chat simultaneously
 - [ ] No console errors in browser
 - [ ] Code follows style guidelines
+- [ ] All linting checks pass
 
 ### Writing Tests
 
 When adding new features, include tests:
-- Backend: Add test cases to `test_integration.py` or create new test files
+- Backend: Add test cases to `backend/tests/` directory
 - Frontend: Add component tests (if test framework is added)
 
 ## 📤 Submitting Changes
@@ -235,6 +300,7 @@ Brief description of changes
 - [ ] Tested locally
 - [ ] All existing tests pass
 - [ ] Added new tests (if applicable)
+- [ ] Linting checks pass
 
 ## Screenshots (if applicable)
 Add screenshots for UI changes
@@ -246,6 +312,7 @@ Fixes #issue-number
 ### Review Process
 
 - Maintainers will review your PR
+- CI checks will run automatically
 - Address any requested changes
 - Once approved, your PR will be merged
 - Your contribution will be credited
@@ -281,6 +348,7 @@ Looking for ideas? Here are areas that need work:
 - Database migrations (Alembic)
 - PostgreSQL configuration
 - Comprehensive test suite
+- Rate limiting
 
 ### Medium Priority
 - Message pagination
@@ -295,6 +363,7 @@ Looking for ideas? Here are areas that need work:
 - Channel notifications
 - Message threading
 - Emoji reactions
+- Message editing/deletion
 
 ## 📚 Resources
 
@@ -302,12 +371,14 @@ Looking for ideas? Here are areas that need work:
 - [React Documentation](https://react.dev/)
 - [TypeScript Documentation](https://www.typescriptlang.org/docs/)
 - [WebSocket Protocol](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket)
+- [shadcn/ui Components](https://ui.shadcn.com/)
 
 ## ❓ Questions?
 
 - Open an issue for bug reports or feature requests
 - Check existing issues before creating new ones
 - Tag your issues appropriately (`bug`, `enhancement`, `question`, etc.)
+- Join discussions for general questions
 
 ## 📜 License
 
