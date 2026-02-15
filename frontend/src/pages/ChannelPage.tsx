@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { useWebSocket } from '@/hooks/useWebSocket';
-import { api } from '@/lib/api';
-import { MessageList } from '@/components/MessageList';
-import { MessageComposer } from '@/components/MessageComposer';
-import { Avatar } from '@/components/Avatar';
+import { useWebSocket } from '@/services/websocket';
+import { api } from '@/services/api';
+import { MessageList } from '@/components/features/MessageList';
+import { MessageComposer } from '@/components/features/MessageComposer';
+import { Avatar } from '@/components/layout/Avatar';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Hash, Users, Wifi, WifiOff } from 'lucide-react';
@@ -27,11 +27,17 @@ export const ChannelPage: React.FC = () => {
 
   const handleMessage = useCallback((message: Message) => {
     setMessages((prev) => {
-      // Check if message already exists (dedupe by id)
-      if (prev.some((m) => m.id === message.id)) {
-        return prev.map((m) => (m.id === message.id ? message : m));
-      }
-      return [...prev, message];
+      // If the real message arrives, replace matching optimistic temp (same sender & content)
+      const hasExactId = prev.some((m) => m.id === message.id);
+      const next = hasExactId
+        ? prev.map((m) => (m.id === message.id ? message : m))
+        : [...prev, message];
+
+      return next.filter(
+        (m) =>
+          m.status !== 'sending' ||
+          !(m.sender_id === message.sender_id && m.content === message.content)
+      );
     });
   }, []);
 
@@ -45,13 +51,21 @@ export const ChannelPage: React.FC = () => {
     console.log(`User ${userId} left. Online:`, onlineUsersList);
   }, []);
 
-  const { isConnected, sendMessage } = useWebSocket({
+  const { isConnected, sendMessage, reconnect } = useWebSocket({
     channelId: channelId!,
     userId: user!.id,
+    enabled: Boolean(user && isMember && channelId),
     onMessage: handleMessage,
     onUserJoined: handleUserJoined,
     onUserLeft: handleUserLeft,
   });
+
+  // Ensure WebSocket connects as soon as membership is confirmed
+  useEffect(() => {
+    if (user && channelId && isMember) {
+      reconnect();
+    }
+  }, [user, channelId, isMember, reconnect]);
 
   useEffect(() => {
     if (!channelId || !user) return;
@@ -98,6 +112,16 @@ export const ChannelPage: React.FC = () => {
   const handleSendMessage = async (content: string) => {
     if (!user || !channelId) return;
 
+    if (!isConnected) {
+      toast({
+        title: 'Not connected',
+        description: 'WebSocket is not connected. Reconnecting...',
+        variant: 'destructive',
+      });
+      reconnect();
+      return;
+    }
+
     // Optimistic update
     const tempId = `temp-${Date.now()}`;
     const optimisticMessage: Message = {
@@ -112,7 +136,7 @@ export const ChannelPage: React.FC = () => {
     setMessages((prev) => [...prev, optimisticMessage]);
 
     try {
-      sendMessage(content);
+      await sendMessage(content);
     } catch (error) {
       console.error('Error sending message:', error);
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
@@ -131,10 +155,13 @@ export const ChannelPage: React.FC = () => {
       await api.joinChannel(channelId, user.id);
       setIsMember(true);
       toast({ title: 'Joined channel', description: 'You can now send messages.' });
-      
+
       // Reload members
       const membersData = await api.getChannelMembers(channelId);
       setMembers(membersData);
+
+      // Reconnect WebSocket after joining
+      reconnect();
     } catch (error) {
       toast({
         title: 'Failed to join',
@@ -210,7 +237,7 @@ export const ChannelPage: React.FC = () => {
       ) : (
         <>
           <MessageList messages={messages} currentUserId={user!.id} users={users} />
-          <MessageComposer onSend={handleSendMessage} disabled={!isConnected} />
+          <MessageComposer onSend={handleSendMessage} disabled={!isMember} />
         </>
       )}
     </div>

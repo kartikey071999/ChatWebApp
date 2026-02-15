@@ -6,7 +6,7 @@ from typing import Dict, Set
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
 
-from ...database import SessionLocal
+from ...db import SessionLocal
 from ...models import Message, ChannelMember
 
 logger = logging.getLogger(__name__)

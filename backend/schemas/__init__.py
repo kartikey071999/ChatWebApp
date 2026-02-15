@@ -1,9 +1,21 @@
-"""Pydantic schemas for Slack-like chat app."""
+"""Pydantic schemas for the chat application."""
 
 from pydantic import BaseModel
-from typing import Optional, List
+from typing import Optional
 from datetime import datetime
-from .enums import RoleEnum, MessageStatus
+
+from ..enums import RoleEnum, MessageStatus
+
+__all__ = [
+    "UserRegister",
+    "UserLogin",
+    "UserOut",
+    "ChannelCreate",
+    "ChannelOut",
+    "MessageCreate",
+    "MessageOut",
+    "ChannelMemberOut",
+]
 
 
 class UserRegister(BaseModel):

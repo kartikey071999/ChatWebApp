@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Avatar } from '@/components/Avatar';
+import { Avatar } from '@/components/layout/Avatar';
 import { format, isToday, isYesterday } from 'date-fns';
 import type { Message, User } from '@/types';
 import { cn } from '@/lib/utils';

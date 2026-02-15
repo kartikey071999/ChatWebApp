@@ -8,7 +8,7 @@ from fastapi import HTTPException
 import traceback
 from fastapi.middleware.cors import CORSMiddleware
 
-from .database import init_db
+from .db import init_db
 from .api import register_api
 
 init_db()

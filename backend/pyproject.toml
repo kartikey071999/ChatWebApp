@@ -1,0 +1,22 @@
+[tool.black]
+line-length = 127
+target-version = ['py312']
+exclude = '''
+/(
+    \.git
+  | \.venv
+  | venv
+  | __pycache__
+  | \.env
+  | dist
+  | build
+  | \.egg-info
+)/
+'''
+
+[tool.isort]
+profile = "black"
+line_length = 127
+skip_gitignore = true
+skip = [".venv", "venv", "__pycache__"]
+known_first_party = ["backend"]

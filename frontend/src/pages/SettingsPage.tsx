@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Avatar } from '@/components/Avatar';
+import { Avatar } from '@/components/layout/Avatar';
 import { API_BASE_URL, setApiHost } from '@/config/api';
 import { ArrowLeft } from 'lucide-react';
 

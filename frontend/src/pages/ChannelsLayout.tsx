@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { api } from '@/lib/api';
-import { ChannelsSidebar } from '@/components/ChannelsSidebar';
+import { api } from '@/services/api';
+import { ChannelsSidebar } from '@/components/features/ChannelsSidebar';
 import { useToast } from '@/hooks/use-toast';
 import type { Channel } from '@/types';
 
