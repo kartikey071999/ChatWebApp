@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from typing import List
 import logging
 
-from ...database import get_db
+from ...db import get_db
 from ...models import User, Channel, Message, ChannelMember
 from ...schemas import MessageCreate, MessageOut
 

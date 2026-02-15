@@ -5,10 +5,10 @@ from sqlalchemy.orm import Session
 from typing import List
 import logging
 
-from ...database import get_db
+from ...db import get_db
 from ...models import User
 from ...schemas import UserRegister, UserLogin, UserOut
-from ...crypto import encrypt_password, verify_password
+from ...utils import encrypt_password, verify_password
 from ...enums import RoleEnum
 
 logger = logging.getLogger(__name__)

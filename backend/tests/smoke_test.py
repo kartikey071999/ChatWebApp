@@ -1,20 +1,43 @@
-"""Integration smoke test: start server and test all endpoints."""
+"""Smoke test: verify all APIs and WebSocket work."""
 
 import asyncio
 import json
 import sys
 import os
-import time
-import subprocess
-import signal
-from uuid import uuid4
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Add parent of parent directory to path so we can import backend package
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 import httpx
+import asyncio as aio
+from uuid import uuid4
 
 BASE_URL = "http://127.0.0.1:8000"
 WS_URL = "ws://127.0.0.1:8000"
+
+
+def test_app_import():
+    """Test app imports successfully."""
+    try:
+        from backend.app import app
+        print("✓ App imports successfully")
+        print(f"✓ App has {len(app.routes)} routes")
+        return True
+    except Exception as e:
+        print(f"✗ App import failed: {e}")
+        return False
+
+
+def test_db_init():
+    """Test database initialization."""
+    try:
+        from backend.db import init_db
+        init_db()
+        print("✓ Database initialized (tables created)")
+        return True
+    except Exception as e:
+        print(f"✗ Database init failed: {e}")
+        return False
 
 
 async def test_rest_apis():
@@ -32,7 +55,7 @@ async def test_rest_apis():
                 "contact": "9999999991"
             }
             resp = await client.post("/api/v1/users/", json=user1_data)
-            assert resp.status_code == 200, f"Create user1 failed: {resp.status_code} {resp.text}"
+            assert resp.status_code == 200, f"Create user1 failed: {resp.text}"
             user1 = resp.json()
             user1_id = user1["id"]
             print(f"✓ Created user1: {user1_id}")
@@ -47,28 +70,28 @@ async def test_rest_apis():
                 "contact": "9999999992"
             }
             resp = await client.post("/api/v1/users/", json=user2_data)
-            assert resp.status_code == 200, f"Create user2 failed: {resp.status_code} {resp.text}"
+            assert resp.status_code == 200, f"Create user2 failed: {resp.text}"
             user2 = resp.json()
             user2_id = user2["id"]
             print(f"✓ Created user2: {user2_id}")
 
             # Get all users
             resp = await client.get("/api/v1/users/all")
-            assert resp.status_code == 200, f"Get all users failed: {resp.status_code} {resp.text}"
+            assert resp.status_code == 200, f"Get all users failed: {resp.text}"
             users = resp.json()
             assert len(users) >= 2, "Should have at least 2 users"
             print(f"✓ Retrieved all users ({len(users)} users)")
 
             # Get user by ID
             resp = await client.get(f"/api/v1/users/{user1_id}")
-            assert resp.status_code == 200, f"Get user by ID failed: {resp.status_code} {resp.text}"
+            assert resp.status_code == 200, f"Get user by ID failed: {resp.text}"
             user = resp.json()
             assert user["id"] == user1_id
             print(f"✓ Retrieved user by ID: {user1_id}")
 
             # Test login
             resp = await client.post("/api/v1/users/login", json={"email": user1_data["email"], "password": user1_data["password"]})
-            assert resp.status_code == 200, f"Login failed: {resp.status_code} {resp.text}"
+            assert resp.status_code == 200, f"Login failed: {resp.text}"
             logged_in = resp.json()
             assert logged_in["id"] == user1_id
             print("✓ Login successful")
@@ -76,13 +99,13 @@ async def test_rest_apis():
             # Send message (REST)
             msg_data = {"sender_id": user1_id, "receiver_id": user2_id, "content": "Hello from REST API"}
             resp = await client.post("/api/v1/messages/", json=msg_data)
-            assert resp.status_code == 200, f"Send message failed: {resp.status_code} {resp.text}"
+            assert resp.status_code == 200, f"Send message failed: {resp.text}"
             msg = resp.json()
             print(f"✓ Sent message via REST: {msg['id']}")
 
             # Get conversation
             resp = await client.get(f"/api/v1/messages/{user1_id}/{user2_id}")
-            assert resp.status_code == 200, f"Get conversation failed: {resp.status_code} {resp.text}"
+            assert resp.status_code == 200, f"Get conversation failed: {resp.text}"
             msgs = resp.json()
             assert len(msgs) >= 1, "Should have at least 1 message"
             print(f"✓ Retrieved conversation ({len(msgs)} messages)")
@@ -104,6 +127,7 @@ async def test_websocket(user1_id, user2_id):
         return False
 
     try:
+        import websockets
         from websockets.client import connect
 
         # User1 connects
@@ -144,35 +168,30 @@ async def test_websocket(user1_id, user2_id):
 
 
 async def main():
-    """Run tests."""
+    """Run all smoke tests."""
     print("=" * 60)
-    print("INTEGRATION TEST: ChatWebApp Backend (Server Running)")
+    print("SMOKE TEST: ChatWebApp Backend")
     print("=" * 60)
 
-    # Wait for server to be ready
-    print("\nWaiting for server to be ready...")
-    max_retries = 30
-    for i in range(max_retries):
-        try:
-            async with httpx.AsyncClient(base_url=BASE_URL, timeout=1.0) as client:
-                await client.get("/docs")
-            print("✓ Server is ready")
-            break
-        except Exception:
-            if i == max_retries - 1:
-                print("✗ Server did not start in time")
-                sys.exit(1)
-            await asyncio.sleep(1)
+    # Test 1: App import
+    print("\n--- Testing App Import ---")
+    if not test_app_import():
+        sys.exit(1)
 
-    # Test REST APIs
+    # Test 2: Database
+    print("\n--- Testing Database ---")
+    if not test_db_init():
+        sys.exit(1)
+
+    # Test 3: REST APIs
     user1_id, user2_id = await test_rest_apis()
 
-    # Test WebSocket
+    # Test 4: WebSocket
     if user1_id and user2_id:
         await test_websocket(user1_id, user2_id)
 
     print("\n" + "=" * 60)
-    print("✓ ALL TESTS PASSED")
+    print("✓ SMOKE TEST PASSED")
     print("=" * 60)
 
 
